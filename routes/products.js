@@ -1,11 +1,12 @@
-var express = require('express');
+var express = require("express");
 var router = express.Router();
-let productModel = require('../schemas/products')
-let { ConvertTitleToSlug } = require('../utils/titleHandler')
-let { getMaxID } = require('../utils/IdHandler')
+let productModel = require("../schemas/products");
+let { ConvertTitleToSlug } = require("../utils/titleHandler");
+let { getMaxID } = require("../utils/IdHandler");
+let { checkLogin, checkRole } = require("../utils/authHandler");
 
 //getall
-router.get('/', async function (req, res, next) {
+router.get("/", async function (req, res, next) {
   // let queries = req.query;
   // let titleQ = queries.title ? queries.title : '';
   // let minPrice = queries.minPrice ? queries.minPrice : 0;
@@ -22,75 +23,86 @@ router.get('/', async function (req, res, next) {
   // result = result.splice(limit * (page - 1), limit)
   // res.send(result);
   let products = await productModel.find({});
-  res.send(products)
+  res.send(products);
 });
 //get by ID
-router.get('/:id', async function (req, res, next) {
+router.get("/:id", async function (req, res, next) {
   try {
     let result = await productModel.find({ _id: req.params.id });
     if (result.length > 0) {
-      res.send(result)
+      res.send(result);
     } else {
       res.status(404).send({
-        message: "id not found"
-      })
+        message: "id not found",
+      });
     }
   } catch (error) {
     res.status(404).send({
-      message: "id not found"
-    })
+      message: "id not found",
+    });
   }
 });
 
-
-router.post('/', async function (req, res, next) {
-  let newItem = new productModel({
-    title: req.body.title,
-    slug: ConvertTitleToSlug(req.body.title),
-    price: req.body.price,
-    description: req.body.description,
-    category: req.body.category
-  })
-  await newItem.save()
-  res.send(newItem);
-  // let newObj = {
-  //   id: (getMaxID(data) + 1) + '',
-  //   title: req.body.title,
-  //   slug: ConvertTitleToSlug(req.body.title),
-  //   price: req.body.price,
-  //   description: req.body.description,
-  //   category: req.body.category,
-  //   images: req.body.images,
-  //   creationAt: new Date(Date.now()),
-  //   updatedAt: new Date(Date.now())
-  // }
-  // data.push(newObj);
-  // console.log(data);
-  // res.send(newObj);
-  // //console.log(g);
-
-})
-router.put('/:id', async function (req, res, next) {
-  let id = req.params.id;
-  let updatedItem = await productModel.findByIdAndUpdate(
-    id, req.body, {
-    new: true
-  }
-  )
-  res.send(updatedItem)
-
-})
-router.delete('/:id', async function (req, res, next) {
-  let id = req.params.id;
-  let updatedItem = await productModel.findByIdAndUpdate(
-    id, {
-    isDeleted: true
-  }, {
-    new: true
-  }
-  )
-  res.send(updatedItem)
-
-})
+router.post(
+  "/",
+  checkLogin,
+  checkRole("admin", "mod"),
+  async function (req, res, next) {
+    let newItem = new productModel({
+      title: req.body.title,
+      slug: ConvertTitleToSlug(req.body.title),
+      price: req.body.price,
+      description: req.body.description,
+      category: req.body.category,
+    });
+    await newItem.save();
+    res.send(newItem);
+    // let newObj = {
+    //   id: (getMaxID(data) + 1) + '',
+    //   title: req.body.title,
+    //   slug: ConvertTitleToSlug(req.body.title),
+    //   price: req.body.price,
+    //   description: req.body.description,
+    //   category: req.body.category,
+    //   images: req.body.images,
+    //   creationAt: new Date(Date.now()),
+    //   updatedAt: new Date(Date.now())
+    // }
+    // data.push(newObj);
+    // console.log(data);
+    // res.send(newObj);
+    // //console.log(g);
+  },
+);
+router.put(
+  "/:id",
+  checkLogin,
+  checkRole("admin", "mod"),
+  async function (req, res, next) {
+    let id = req.params.id;
+    let updatedItem = await productModel.findByIdAndUpdate(id, req.body, {
+      new: true,
+    });
+    res.send(updatedItem);
+  },
+);
+router.delete(
+  "/:id",
+  checkLogin,
+  checkRole("admin"),
+  async function (req, res, next) {
+    let id = req.params.id;
+    let updatedItem = await productModel.findByIdAndUpdate(
+      id,
+      {
+        isDeleted: true,
+      },
+      {
+        new: true,
+      },
+    );
+    res.send(updatedItem);
+  },
+);
 
 module.exports = router;
